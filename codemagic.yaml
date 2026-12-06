@@ -27,6 +27,29 @@ workflows:
       - name: Sync Capacitor iOS
         script: |
           npx cap sync ios
+      - name: Force ASO AppIcon after cap sync
+        script: |
+          set -e
+          python3 - <<'PY'
+          import json, os, subprocess, sys
+          from pathlib import Path
+          try:
+              from PIL import Image
+          except ImportError:
+              subprocess.check_call([sys.executable, "-m", "pip", "install", "pillow", "-q"])
+              from PIL import Image
+          root = Path(os.environ["CM_BUILD_DIR"])
+          dest = root / "ios/App/App/Assets.xcassets/AppIcon.appiconset"
+          src = root / "assets/AppIcon-1024.png"
+          assert src.exists(), src
+          out = dest / "AppIcon-512@2x.png"
+          Image.open(src).convert("RGB").resize((1024, 1024), Image.Resampling.LANCZOS).save(out, "PNG")
+          (dest / "Contents.json").write_text(json.dumps({
+              "images": [{"filename": "AppIcon-512@2x.png", "idiom": "universal", "platform": "ios", "size": "1024x1024"}],
+              "info": {"author": "xcode", "version": 1},
+          }, indent=2), encoding="utf-8")
+          print("Forced AppIcon", out, out.stat().st_size)
+          PY
       - name: Set up code signing profiles
         script: xcode-project use-profiles
       - name: Increment build number
@@ -41,6 +64,7 @@ workflows:
             UPDATED_BUILD_NUMBER=$((LATEST_BUILD_NUMBER + 1))
           fi
           echo "Latest TF=$LATEST_TF AS=$LATEST_AS → new build=$UPDATED_BUILD_NUMBER"
+          agvtool new-marketing-version 6.0.2
           agvtool new-version -all "$UPDATED_BUILD_NUMBER"
       - name: Build IPA
         script: |
