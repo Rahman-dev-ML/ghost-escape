@@ -64,7 +64,7 @@ workflows:
             UPDATED_BUILD_NUMBER=$((LATEST_BUILD_NUMBER + 1))
           fi
           echo "Latest TF=$LATEST_TF AS=$LATEST_AS → new build=$UPDATED_BUILD_NUMBER"
-          agvtool new-marketing-version 6.0.2
+          agvtool new-marketing-version 6.0.3
           agvtool new-version -all "$UPDATED_BUILD_NUMBER"
       - name: Build IPA
         script: |
